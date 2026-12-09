@@ -5,3 +5,6 @@ dist
 # Dumps of other repositories, pulled in to read and not to keep.
 repomix-output-*.xml
 .vitest/
+
+# create-suraido puts the examples here when packing.
+packages/create-suraido/template/examples/

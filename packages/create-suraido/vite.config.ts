@@ -6,4 +6,8 @@ export default defineConfig({
     format: ["esm"],
     platform: "node",
   },
+  test: {
+    include: ["src/**/*.test.ts"],
+    environment: "node",
+  },
 });

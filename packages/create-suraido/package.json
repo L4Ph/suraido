@@ -27,7 +27,7 @@
   ],
   "type": "module",
   "scripts": {
-    "prepack": "rm -rf template/dist template/.vite && vp pack"
+    "prepack": "rm -rf template/dist template/.vite && node scripts/sync-examples.mjs && vp pack"
   },
   "devDependencies": {
     "@types/node": "^24.0.0"

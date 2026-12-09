@@ -17,6 +17,16 @@ index.html
 As the deck grows, split slides into `src/slides/*.tsx`, import them in `index.tsx`, and list
 them in `deck([...])`.
 
+<!-- examples:start -->
+
+## Examples
+
+`examples/` holds decks that already work. `basic` is the smallest; `layouts` shows every
+built-in shape once; `interactive` is state and animation; `highlight` colours a `<Code>` block
+with TanStack Highlight. Read the one closest to what you are about to write before writing a
+slide — they are the reference for how the blocks compose.
+<!-- examples:end -->
+
 ## Writing a slide
 
 A slide is a function. It runs once, when the slide arrives, and returns what to draw.
