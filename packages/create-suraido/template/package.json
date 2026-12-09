@@ -8,7 +8,7 @@
     "preview": "vp preview"
   },
   "dependencies": {
-    "suraido.js": "^0.4.0"
+    "suraido.js": "^0.5.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
