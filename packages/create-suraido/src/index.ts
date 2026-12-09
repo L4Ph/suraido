@@ -3,8 +3,9 @@ import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { parseArgs } from "./args.ts";
 import { scaffold } from "./scaffold.ts";
-import { DEFAULT_DIR, DEFAULT_THEME, THEMES } from "./themes.ts";
+import { DEFAULT_DIR, DEFAULT_THEME, THEMES, type Theme } from "./themes.ts";
 
 const args = process.argv.slice(2);
 
@@ -24,20 +25,7 @@ if (args.includes("--help") || args.includes("-h")) {
   process.exit(0);
 }
 
-/** Flags that are a yes or no. Everything else takes the next argument as its value. */
-const SWITCHES = new Set(["no-examples"]);
-
-const flags: Record<string, string | undefined> = {};
-const positional: string[] = [];
-for (let i = 0; i < args.length; i++) {
-  const arg = args[i]!;
-  if (arg.startsWith("--")) {
-    const name = arg.slice(2);
-    flags[name] = SWITCHES.has(name) ? "true" : args[++i];
-  } else {
-    positional.push(arg);
-  }
-}
+const { flags, positional } = parseArgs(args);
 
 let rl: ReturnType<typeof createInterface> | undefined;
 
@@ -70,8 +58,10 @@ if (existsSync(target) && (await readdir(target)).length > 0) {
   process.exit(1);
 }
 
+const isTheme = (value: string): value is Theme => (THEMES as readonly string[]).includes(value);
+
 const theme = flags.theme ?? (await ask(`Theme? ${THEMES.join(" / ")}`, DEFAULT_THEME));
-if (!THEMES.includes(theme as (typeof THEMES)[number])) {
+if (!isTheme(theme)) {
   console.error(`No theme called "${theme}". Pick one of: ${THEMES.join(", ")}`);
   process.exit(1);
 }

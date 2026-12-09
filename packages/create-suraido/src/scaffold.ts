@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { cp, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_THEME } from "./themes.ts";
+import { DEFAULT_THEME, type Theme } from "./themes.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGE = join(HERE, "..");
@@ -16,7 +16,7 @@ const under = (path: string, dir: string) => path === dir || path.startsWith(dir
 export type ScaffoldOptions = {
   target: string;
   name: string;
-  theme: string;
+  theme: Theme;
   /** Copy the repository's worked decks into the project. Default true. */
   examples?: boolean;
 };
@@ -113,8 +113,10 @@ async function editAgents(path: string, examples: boolean): Promise<void> {
   if (!existsSync(path)) return;
 
   const text = await readFile(path, "utf8");
-  const next = examples
-    ? text.replace(/<!-- examples:(?:start|end) -->\n?/g, "")
-    : text.replace(/<!-- examples:start -->[\s\S]*?<!-- examples:end -->\n?/g, "");
+  const next = (
+    examples
+      ? text.replace(/<!-- examples:(?:start|end) -->\n?/g, "")
+      : text.replace(/<!-- examples:start -->[\s\S]*?<!-- examples:end -->\n?/g, "")
+  ).replace(/\n{3,}/g, "\n\n");
   await writeFile(path, next);
 }

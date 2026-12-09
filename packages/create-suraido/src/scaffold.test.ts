@@ -35,15 +35,17 @@ test("a new deck carries the examples and points them at its release", async () 
   expect(example.dependencies["suraido.js"]).toBe(template.dependencies["suraido.js"]);
 
   const agents = await readFile(join(dir, "AGENTS.md"), "utf8");
+  expect(agents).toContain("## Examples");
   expect(agents).toContain("examples/");
   expect(agents).not.toContain("<!-- examples:");
+  expect(agents).not.toMatch(/\n{3,}/);
 });
 
 test("--no-examples leaves the decks and the guidance out", async () => {
   const dir = await target();
   await scaffold({ target: dir, name: "plain", theme: "noel", examples: false });
 
-  await expect(stat(join(dir, "examples"))).rejects.toThrow();
+  await expect(stat(join(dir, "examples"))).rejects.toMatchObject({ code: "ENOENT" });
 
   const pkg = await readJson(join(dir, "package.json"));
   expect(pkg.workspaces).toBeUndefined();
@@ -52,6 +54,7 @@ test("--no-examples leaves the decks and the guidance out", async () => {
   expect(agents).not.toContain("## Examples");
   expect(agents).not.toContain("<!-- examples:");
   expect(agents).toContain("## Writing a slide");
+  expect(agents).not.toMatch(/\n{3,}/);
 });
 
 test("the theme asked for is the one the deck imports", async () => {

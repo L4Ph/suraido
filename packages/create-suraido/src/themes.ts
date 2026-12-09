@@ -5,5 +5,7 @@
  */
 export const THEMES = ["olivia", "noel", "nine009", "botanical", "dolch", "laser"] as const;
 
+export type Theme = (typeof THEMES)[number];
+
 export const DEFAULT_THEME = "olivia";
 export const DEFAULT_DIR = "my-deck";

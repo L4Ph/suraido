@@ -158,8 +158,8 @@ Pass the characters the deck uses and they are fetched before \`font()\` settles
     await font("ibm-plex-sans-jp", { text: "吾輩は猫である" });
 
 Keep that string in step with the copy. \`noto-sans-jp\` is a variable font, so its subsets cover
-every weight in one file each — fewer requests than a static family. Build-time subsetting
-and self-hosting below remain the answer for a room with no network at all.
+every weight in one file each — fewer requests than a static family. For a room with no network
+at all, self-host (below) or subset the font at build time.
 
 ## No network in the room
 
