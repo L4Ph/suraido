@@ -1,0 +1,19 @@
+{
+  "name": "example-highlight",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview"
+  },
+  "dependencies": {
+    "@tanstack/highlight": "^1.2.12",
+    "suraido.js": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"
+  }
+}
