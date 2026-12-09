@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 import { existsSync } from "node:fs";
-import { cp, readdir, readFile, rename, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { readdir } from "node:fs/promises";
+import { basename, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { fileURLToPath } from "node:url";
-import { DEFAULT_DIR, DEFAULT_THEME, THEMES } from "./themes.ts";
-
-const HERE = dirname(fileURLToPath(import.meta.url));
+import { parseArgs } from "./args.ts";
+import { scaffold } from "./scaffold.ts";
+import { DEFAULT_DIR, DEFAULT_THEME, THEMES, type Theme } from "./themes.ts";
 
 const args = process.argv.slice(2);
 
@@ -14,24 +13,19 @@ if (args.includes("--help") || args.includes("-h")) {
   console.log(`
   create-suraido — start a deck
 
-    npm create suraido@latest [directory] [--name <name>] [--theme <theme>]
+    npm create suraido@latest [directory] [--name <name>] [--theme <theme>] [--no-examples]
 
-  directory    where to put it (default: ${DEFAULT_DIR})
-  --name       the package name (default: taken from the directory)
-  --theme      ${THEMES.join(", ")} (default: ${DEFAULT_THEME})
+  directory      where to put it (default: ${DEFAULT_DIR})
+  --name         the package name (default: taken from the directory)
+  --theme        ${THEMES.join(", ")} (default: ${DEFAULT_THEME})
+  --no-examples  leave out the worked decks in examples/
 
   Anything you leave out is asked for, unless there is no terminal to ask on.
 `);
   process.exit(0);
 }
 
-const flags: Record<string, string | undefined> = {};
-const positional: string[] = [];
-for (let i = 0; i < args.length; i++) {
-  const arg = args[i]!;
-  if (arg.startsWith("--")) flags[arg.slice(2)] = args[++i];
-  else positional.push(arg);
-}
+const { flags, positional } = parseArgs(args);
 
 let rl: ReturnType<typeof createInterface> | undefined;
 
@@ -64,8 +58,10 @@ if (existsSync(target) && (await readdir(target)).length > 0) {
   process.exit(1);
 }
 
+const isTheme = (value: string): value is Theme => (THEMES as readonly string[]).includes(value);
+
 const theme = flags.theme ?? (await ask(`Theme? ${THEMES.join(" / ")}`, DEFAULT_THEME));
-if (!THEMES.includes(theme as (typeof THEMES)[number])) {
+if (!isTheme(theme)) {
   console.error(`No theme called "${theme}". Pick one of: ${THEMES.join(", ")}`);
   process.exit(1);
 }
@@ -82,32 +78,9 @@ function toPackageName(s: string) {
 }
 
 const name = toPackageName(flags.name ?? dir);
+const examples = flags["no-examples"] !== "true";
 
-// In the repository the template doubles as a deck you can run, so leave its output behind.
-const SKIP = new Set(["node_modules", "dist", ".vite", ".DS_Store"]);
-await cp(join(HERE, "..", "template"), target, {
-  recursive: true,
-  filter: (src) => !SKIP.has(basename(src)),
-});
-
-// npm reads a published .gitignore as .npmignore and drops the files, so the template
-// carries it as _gitignore and it is put back here.
-const dotless = join(target, "_gitignore");
-if (existsSync(dotless)) await rename(dotless, join(target, ".gitignore"));
-
-// Only the name. Which release of the library to ask for is the template's own business —
-// writing this scaffolder's version there would tie the two together, and a version of one
-// that the other has never had is an install that fails on the first try.
-const pkgPath = join(target, "package.json");
-const pkg = JSON.parse(await readFile(pkgPath, "utf8")) as { name: string };
-pkg.name = name;
-await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
-
-if (theme !== DEFAULT_THEME) {
-  const entry = join(target, "src", "index.tsx");
-  const src = await readFile(entry, "utf8");
-  await writeFile(entry, src.replace(`themes/${DEFAULT_THEME}.css`, `themes/${theme}.css`));
-}
+await scaffold({ target, name, theme, examples });
 
 // Close the prompt and let go of stdin: a resumed TTY handle keeps the loop alive, and a
 // scaffolder that will not exit is worse than one that never asked. Only a TTY opened an
@@ -120,7 +93,7 @@ if (rl) {
 const cdArg = /[^\w.@/-]/.test(dir) ? JSON.stringify(dir) : dir;
 
 console.log(`
-  Created ${name} in ${dir}/ with the ${theme} theme
+  Created ${name} in ${dir}/ with the ${theme} theme${examples ? " and the examples" : ""}
 
     cd ${cdArg}
     npm install

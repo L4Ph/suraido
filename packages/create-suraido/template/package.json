@@ -8,11 +8,12 @@
     "preview": "vp preview"
   },
   "dependencies": {
-    "suraido.js": "^0.4.0"
+    "suraido.js": "^0.5.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0"
   }
 }

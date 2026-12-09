@@ -69,6 +69,7 @@ does — the deck that comes out is one you can read.
 | [layouts](examples/layouts)         | Every built-in shape once: cover, divider, body, columns, figures, points, stats, matrix, code |
 | [themes](examples/themes)           | The same deck under six themes                                                                 |
 | [interactive](examples/interactive) | A live tally, an animation, a text field. The things a Markdown deck cannot do                 |
+| [highlight](examples/highlight)     | Coloured code: TanStack Highlight's tokens as `<Code>` children, with no `innerHTML`           |
 
 ## Development
 

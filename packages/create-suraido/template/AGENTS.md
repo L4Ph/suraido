@@ -17,6 +17,16 @@ index.html
 As the deck grows, split slides into `src/slides/*.tsx`, import them in `index.tsx`, and list
 them in `deck([...])`.
 
+<!-- examples:start -->
+
+## Examples
+
+`examples/` holds decks that already work. `basic` is the smallest; `layouts` shows every
+built-in shape once; `interactive` is state and animation; `highlight` colours a `<Code>` block
+with TanStack Highlight. Read the one closest to what you are about to write before writing a
+slide — they are the reference for how the blocks compose.
+<!-- examples:end -->
+
 ## Writing a slide
 
 A slide is a function. It runs once, when the slide arrives, and returns what to draw.
@@ -203,6 +213,17 @@ To change the whole palette at once, swap the `import "suraido.js/themes/<name>.
 with no `@font-face` behind it is a deck that looks right on the machine it was written on and
 wrong on the one it is presented from: text takes its width from the font, the canvas is fixed
 at 1920x1080, and what no longer fits is clipped with nothing on screen to say so.
+
+**CJK fonts arrive one subset at a time.** Fontsource publishes a Japanese font as a hundred or
+more `unicode-range` subsets per weight, and a browser fetches one only when a character in
+that range first appears. Because only one slide is mounted at a time, kanji on a later slide
+is not fetched until that slide arrives — mid-talk, on the venue's network. Pass the characters
+the deck uses so they are fetched before the first slide:
+
+```tsx
+await font("ibm-plex-sans-jp", { text: "吾輩は猫である" });
+```
+
 `npx @suraido/cli docs fonts` has the rest, including self-hosting for a room whose network is
 a guess.
 

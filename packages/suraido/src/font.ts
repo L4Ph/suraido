@@ -27,6 +27,18 @@ export type FontOptions = {
   weights?: number[];
   /** The token to set. Default `--suraido-font`; `--suraido-font-mono` for a code font. */
   token?: string;
+  /**
+   * The characters the deck uses. Every glyph in here is fetched before `font()` settles, so
+   * a slide that shows a kanji for the first time does not fetch its unicode-range subset
+   * while someone is talking.
+   *
+   *     await font("ibm-plex-sans-jp", { text: "吾輩は猫である" });
+   *
+   * A CJK font is published as a hundred or more subsets per weight, and a browser fetches
+   * only the subsets whose characters it has seen. Leave this out and the deck still opens;
+   * the first slide to need each unseen glyph pays for it.
+   */
+  text?: string;
 };
 
 const API = "https://api.fontsource.org/v1/fonts/";
@@ -102,6 +114,26 @@ function declared(sheet: CSSStyleSheet | null): string | undefined {
 }
 
 /**
+ * Fetch the subsets that hold `text`, at every weight the deck will draw it in.
+ *
+ * The stylesheet alone is not a request for a `.woff2`: a browser fetches a `unicode-range`
+ * subset only when a glyph in that range first appears. Asking `document.fonts.load` for the
+ * characters up front turns a request that would land mid-slide into one that lands before
+ * the deck opens. A failure is a warning, not a deck that will not open.
+ */
+async function warm(family: string, variable: boolean, weights: number[], text: string) {
+  if (!document.fonts?.load) return;
+
+  // A variable font is one face for every weight, so asking for one weight is enough.
+  const faces = variable ? [`16px ${family}`] : weights.map((weight) => `${weight} 16px ${family}`);
+  try {
+    await Promise.all(faces.map((face) => document.fonts.load(face, text)));
+  } catch (error) {
+    said(`could not fetch the glyphs for ${family} (${String(error)}). They will load on demand.`);
+  }
+}
+
+/**
  * Load a font and say the deck is in it.
  *
  * `await` it before `deck([...])` and the first slide is drawn in the right font:
@@ -134,4 +166,6 @@ export async function font(id: string, options: FontOptions = {}): Promise<void>
     options.token ?? "--suraido-font",
     `${family}, ${FALLBACK}`,
   );
+
+  if (options.text) await warm(family, meta.variable, weights, options.text);
 }

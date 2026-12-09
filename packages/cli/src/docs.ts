@@ -146,6 +146,21 @@ pinned to a version, no dependency.
   and a deck that still opens — in the fallback font. The rehearsal skill checks for that
   before you get on stage.
 
+## CJK fonts arrive in pieces
+
+A Japanese font is published as a hundred or more \`unicode-range\` subsets per weight, and a
+browser fetches a subset only when one of its characters first appears. A deck mounts one
+slide at a time, so the kanji on a later slide is not seen until that slide arrives: the
+request lands mid-talk, on conference Wi-Fi, as a visible flicker.
+
+Pass the characters the deck uses and they are fetched before \`font()\` settles:
+
+    await font("ibm-plex-sans-jp", { text: "吾輩は猫である" });
+
+Keep that string in step with the copy. \`noto-sans-jp\` is a variable font, so its subsets cover
+every weight in one file each — fewer requests than a static family. For a room with no network
+at all, self-host (below) or subset the font at build time.
+
 ## No network in the room
 
 The CDN is a convenience. For a talk, self-host:

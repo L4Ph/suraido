@@ -30,9 +30,14 @@ const settle = async () => {
 const links = () => [...document.head.querySelectorAll("link")].map((l) => l.href);
 const token = () => document.documentElement.style.getPropertyValue("--suraido-font");
 
+/** happy-dom has no FontFaceSet, and the subset fetch is the browser's job anyway. */
+const fontSet = (load: (face: string, text: string) => Promise<unknown>) =>
+  Object.defineProperty(document, "fonts", { configurable: true, value: { load } });
+
 afterEach(() => {
   document.head.innerHTML = "";
   document.documentElement.style.removeProperty("--suraido-font");
+  Reflect.deleteProperty(document, "fonts");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -145,4 +150,66 @@ test("the same font asked for twice is looked up once", async () => {
   await settle();
 
   expect(ask).toHaveBeenCalledTimes(1);
+});
+
+test("the text a deck uses is fetched at every weight before the deck opens", async () => {
+  const load = vi.fn(async (_face: string, _text: string) => []);
+  fontSet(load);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => json(meta())),
+  );
+
+  await font("cjk", { text: "吾輩は猫である" });
+
+  expect(load.mock.calls).toEqual([
+    ['400 16px "IBM Plex Sans JP"', "吾輩は猫である"],
+    ['700 16px "IBM Plex Sans JP"', "吾輩は猫である"],
+  ]);
+});
+
+test("a variable font is warmed once, not once per weight", async () => {
+  const load = vi.fn(async (_face: string, _text: string) => []);
+  fontSet(load);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      json(meta({ family: "Roboto Flex", weights: [400], variable: true, npmVersion: "5.3.0" })),
+    ),
+  );
+
+  await font("flex", { text: "0123" });
+
+  expect(load.mock.calls).toEqual([['16px "Roboto Flex Variable"', "0123"]]);
+});
+
+test("no text asks for no glyphs", async () => {
+  const load = vi.fn(async (_face: string, _text: string) => []);
+  fontSet(load);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => json(meta())),
+  );
+
+  await font("plain");
+
+  expect(load).not.toHaveBeenCalled();
+});
+
+test("a warm that fails is a warning, not a deck that will not open", async () => {
+  const say = vi.spyOn(console, "warn").mockImplementation(() => {});
+  fontSet(
+    vi.fn(async () => {
+      throw new Error("no subset");
+    }),
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => json(meta())),
+  );
+
+  await font("warm-fails", { text: "あ" });
+
+  expect(say.mock.calls[0]![0]).toContain("could not fetch the glyphs");
+  expect(token()).toContain('"IBM Plex Sans JP"');
 });
